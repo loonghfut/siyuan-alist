@@ -1,6 +1,7 @@
 import { showMessage } from 'siyuan';
 import { state } from '@/core/state';
 import { outLog } from '@/core/logger';
+import { buildAlistUrl } from '@/utils/url';
 
 let cachedToken = '';
 
@@ -125,7 +126,7 @@ async function uploadViaStream(
         if (result.code === 200) {
             showMessage('备份到alist成功', 6000, 'info', '备份到AList');
             if (onSuccess) await onSuccess();
-            const link = `[${fileName}](${state.displayUrl}${filePath})`;
+            const link = `[${fileName}](${buildAlistUrl(state.displayUrl, filePath)})`;
             try {
                 await navigator.clipboard.writeText(link);
                 showMessage('文件链接已复制到剪贴板', 1000);

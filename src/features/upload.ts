@@ -1,6 +1,7 @@
 import { state } from '@/core/state';
 import { uploadWithProgress, getSign } from '@/services/alist-client';
 import { isImageFile, isVideoFile } from '@/utils/mime';
+import { buildAlistUrl } from '@/utils/url';
 import * as api from '@/api';
 
 export function createFileInput() {
@@ -34,16 +35,19 @@ export async function handleFileUpload(file: File, blockId?: string) {
             try {
                 const signData = await getSign(filePath);
                 if (signData?.data?.sign) {
-                    sign = '?sign=' + signData.data.sign;
+                    sign = signData.data.sign;
                 }
             } catch {
-                api.smartInsertBlock('markdown', `📄[${file.name}](${state.displayUrl}${filePath})`, parentId);
+                const fileUrl = buildAlistUrl(state.displayUrl, filePath);
+                api.smartInsertBlock('markdown', `📄[${file.name}](${fileUrl})`, parentId);
                 return;
             }
-            const videoHtml = `<video controls="controls" src="${state.displayUrl}/d${filePath}${sign}"></video>`;
+            const videoUrl = buildAlistUrl(state.displayUrl, filePath, { direct: true, sign });
+            const videoHtml = `<video controls="controls" src="${videoUrl}"></video>`;
             api.smartInsertBlock(targetId ? 'markdown' : 'dom', videoHtml, parentId);
         } else {
-            api.smartInsertBlock('markdown', `📄[${file.name}](${state.displayUrl}${filePath})`, parentId);
+            const fileUrl = buildAlistUrl(state.displayUrl, filePath);
+            api.smartInsertBlock('markdown', `📄[${file.name}](${fileUrl})`, parentId);
         }
     });
 }
@@ -56,11 +60,9 @@ export async function handleImageUpload(file: File, blockId?: string) {
 
     await uploadWithProgress(file, filePath, async () => {
         const signData = await getSign(filePath);
-        let sign = '';
-        if (signData?.data?.sign) {
-            sign = '?sign=' + signData.data.sign;
-        }
-        api.smartInsertBlock('markdown', `![${file.name}](${state.displayUrl}/d${filePath}${sign})`, parentId);
+        const sign = signData?.data?.sign || '';
+        const imageUrl = buildAlistUrl(state.displayUrl, filePath, { direct: true, sign });
+        api.smartInsertBlock('markdown', `![${file.name}](${imageUrl})`, parentId);
     });
 }
 
